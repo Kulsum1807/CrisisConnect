@@ -514,7 +514,28 @@ export const transitionIncident = async (
   }
 
   // Create notifications for participants
-  if (toStatus === STATUSES.ACCEPTED) {
+  if (toStatus === STATUSES.ASSIGNED) {
+    if (updatedIncident.assignedResponder) {
+      const responderId = updatedIncident.assignedResponder._id || updatedIncident.assignedResponder;
+      await createNotification({
+        userId: responderId,
+        type: NOTIFICATION_TYPES.INCIDENT_ASSIGNED,
+        title: 'New Emergency Assigned',
+        message: `Dispatcher assigned you to emergency ${updatedIncident.incidentNumber} (${updatedIncident.category}).`,
+        relatedIncident: updatedIncident._id,
+      });
+    }
+    if (updatedIncident.createdBy) {
+      const creatorId = updatedIncident.createdBy._id || updatedIncident.createdBy;
+      await createNotification({
+        userId: creatorId,
+        type: NOTIFICATION_TYPES.INCIDENT_ASSIGNED,
+        title: 'Responder Dispatched',
+        message: 'A first responder has been assigned to your emergency.',
+        relatedIncident: updatedIncident._id,
+      });
+    }
+  } else if (toStatus === STATUSES.ACCEPTED) {
     await createNotification({
       userId: updatedIncident.createdBy._id,
       type: NOTIFICATION_TYPES.INCIDENT_ACCEPTED,
@@ -540,12 +561,22 @@ export const transitionIncident = async (
     });
   } else if (toStatus === STATUSES.CANCELLED) {
     const notifyUser = actor.role !== ROLES.USER;
-    if (notifyUser) {
+    if (notifyUser && updatedIncident.createdBy) {
       await createNotification({
-        userId: updatedIncident.createdBy._id,
+        userId: updatedIncident.createdBy._id || updatedIncident.createdBy,
         type: NOTIFICATION_TYPES.INCIDENT_CANCELLED,
         title: 'Incident Cancelled',
         message: `Your incident was cancelled: ${extraUpdates.cancelReason || 'Cancelled by admin'}`,
+        relatedIncident: updatedIncident._id,
+      });
+    }
+    if (updatedIncident.assignedResponder) {
+      const responderId = updatedIncident.assignedResponder._id || updatedIncident.assignedResponder;
+      await createNotification({
+        userId: responderId,
+        type: NOTIFICATION_TYPES.INCIDENT_CANCELLED,
+        title: 'Incident Cancelled',
+        message: `Incident ${updatedIncident.incidentNumber} was cancelled: ${extraUpdates.cancelReason || 'Cancelled'}`,
         relatedIncident: updatedIncident._id,
       });
     }

@@ -2,10 +2,17 @@ import express from 'express';
 import { protect, authorize } from '../middleware/auth.js';
 import { ROLES } from '../constants/roles.js';
 import * as adminController from '../controllers/adminController.js';
+import * as authController from '../controllers/authController.js';
+import authLimiter from '../middleware/rateLimiter.js';
+import validate from '../middleware/validate.js';
+import { loginSchema } from '../validators/authValidator.js';
 
 const router = express.Router();
 
-// All admin routes require authentication and ADMIN role
+// Public Admin Login endpoint (unauthenticated)
+router.post('/login', authLimiter, validate(loginSchema), authController.adminLogin);
+
+// All protected admin routes require authentication and ADMIN role
 router.use(protect);
 router.use(authorize(ROLES.ADMIN));
 

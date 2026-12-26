@@ -5,6 +5,7 @@ import { ROLES, ROLE_LABELS } from '../../constants/roles.js';
 import { Shield, LogOut, User, AlertCircle, Building2 } from 'lucide-react';
 import Button from '../common/Button.jsx';
 import ConnectionIndicator from '../common/ConnectionIndicator.jsx';
+import NotificationBell from '../notifications/NotificationBell.jsx';
 
 export const Navbar = () => {
   const { user, isAuthenticated, logout, role } = useAuth();
@@ -97,6 +98,9 @@ export const Navbar = () => {
                 </div>
                 <span className="hidden md:inline">Nearby Help</span>
               </Link>
+
+              {/* In-App Notifications Bell */}
+              <NotificationBell />
 
               {/* Profile Link */}
               <Link

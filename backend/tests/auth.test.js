@@ -1,6 +1,7 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
+import bcrypt from 'bcrypt';
 import app from '../src/app.js';
 import User from '../src/models/User.js';
 import { ROLES } from '../src/constants/roles.js';
@@ -180,6 +181,69 @@ describe('Phase 5: Auth & Authorization Tests', () => {
 
       expect(updateRes.status).toBe(200);
       expect(updateRes.body.data.user.name).toBe('Jane Updated');
+    });
+  });
+
+  describe('Admin Login Security (/api/auth/admin/login & /api/admin/login)', () => {
+    beforeEach(async () => {
+      const hashedPassword = await bcrypt.hash('Password@123', 10);
+      await User.create({
+        name: 'Chief Admin',
+        email: 'chiefadmin@crisisconnect.org',
+        phone: '9998887777',
+        password: hashedPassword,
+        role: ROLES.ADMIN,
+      });
+
+      // Create citizen user
+      await request(app).post('/api/auth/register').send(citizenPayload);
+    });
+
+    it('should authenticate admin via /api/auth/admin/login', async () => {
+      const res = await request(app).post('/api/auth/admin/login').send({
+        email: 'chiefadmin@crisisconnect.org',
+        password: 'Password@123',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.user.role).toBe(ROLES.ADMIN);
+      expect(res.body.data.user.email).toBe('chiefadmin@crisisconnect.org');
+
+      const cookies = res.headers['set-cookie'];
+      expect(cookies.some((c) => c.includes('accessToken'))).toBe(true);
+    });
+
+    it('should authenticate admin via /api/admin/login', async () => {
+      const res = await request(app).post('/api/admin/login').send({
+        email: 'chiefadmin@crisisconnect.org',
+        password: 'Password@123',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.user.role).toBe(ROLES.ADMIN);
+    });
+
+    it('should reject citizen attempt to log in through admin login with 403 FORBIDDEN', async () => {
+      const res = await request(app).post('/api/auth/admin/login').send({
+        email: citizenPayload.email,
+        password: citizenPayload.password,
+      });
+
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('FORBIDDEN');
+      expect(res.body.message).toContain('Administrative privileges required');
+    });
+
+    it('should reject invalid credentials with 401 UNAUTHENTICATED', async () => {
+      const res = await request(app).post('/api/auth/admin/login').send({
+        email: 'chiefadmin@crisisconnect.org',
+        password: 'WrongPassword',
+      });
+
+      expect(res.status).toBe(401);
+      expect(res.body.code).toBe('UNAUTHENTICATED');
     });
   });
 });

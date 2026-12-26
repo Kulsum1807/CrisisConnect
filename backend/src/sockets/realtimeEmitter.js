@@ -130,6 +130,27 @@ export const leaveRespondersOnline = (userId) => {
 };
 
 /**
+ * Broadcast new chat message to the incident room participants and admins.
+ */
+export const emitChatMessage = (incidentId, message) => {
+  if (!ioInstance) return;
+
+  const payload = {
+    _id: message._id.toString(),
+    incidentId: incidentId.toString(),
+    senderId: (message.senderId._id || message.senderId).toString(),
+    senderName: message.senderName || 'User',
+    senderRole: message.senderRole,
+    text: message.text,
+    createdAt: message.createdAt instanceof Date ? message.createdAt.toISOString() : message.createdAt,
+  };
+
+  const incidentRoom = getIncidentRoom(incidentId);
+  ioInstance.to(incidentRoom).to(ROOMS.ADMINS).emit('chat:message', payload);
+  logger.info({ incidentId: payload.incidentId, messageId: payload._id }, 'Emitted chat:message');
+};
+
+/**
  * Broadcast live responder coordinates to the incident room participants and admins.
  */
 export const emitResponderLocation = (incidentId, { lat, lng, at = new Date() }) => {
@@ -179,5 +200,6 @@ export default {
   leaveRespondersOnline,
   emitResponderLocation,
   emitIncidentEscalated,
+  emitChatMessage,
 };
 

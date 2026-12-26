@@ -26,6 +26,12 @@ export const login = asyncHandler(async (req, res) => {
   return successResponse(res, 200, 'Login successful', { user, token: accessToken });
 });
 
+export const adminLogin = asyncHandler(async (req, res) => {
+  const { user, accessToken, refreshToken } = await authService.loginAdmin(req.body);
+  setAuthCookies(res, accessToken, refreshToken);
+  return successResponse(res, 200, 'Admin authenticated successfully', { user, token: accessToken });
+});
+
 export const refresh = asyncHandler(async (req, res) => {
   const token = req.cookies?.refreshToken || req.body?.refreshToken;
   const { accessToken, refreshToken } = await authService.refreshTokens(token);

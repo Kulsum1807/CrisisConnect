@@ -1,5 +1,6 @@
 import express from 'express';
 import * as incidentController from '../controllers/incidentController.js';
+import * as chatController from '../controllers/chatController.js';
 import validate from '../middleware/validate.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { ROLES } from '../constants/roles.js';
@@ -11,6 +12,10 @@ import {
   overrideSeveritySchema,
   reportResponderSchema,
 } from '../validators/incidentValidator.js';
+import {
+  sendMessageSchema,
+  getMessagesSchema,
+} from '../validators/chatValidator.js';
 import { reportResponderLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
@@ -80,6 +85,19 @@ router.get(
   '/:id/medical-info',
   authorize(ROLES.RESPONDER),
   incidentController.getIncidentMedicalInfo
+);
+
+// Incident Chat Messages (Participants & Admin)
+router.get(
+  '/:id/messages',
+  validate(getMessagesSchema, 'query'),
+  chatController.getMessages
+);
+
+router.post(
+  '/:id/messages',
+  validate(sendMessageSchema, 'body'),
+  chatController.sendMessage
 );
 
 export default router;

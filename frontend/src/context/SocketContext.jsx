@@ -135,5 +135,6 @@ export const SocketProvider = ({ children }) => {
 };
 
 export const useSocketContext = () => useContext(SocketContext);
+export const useSocket = () => useContext(SocketContext);
 
 export default SocketContext;

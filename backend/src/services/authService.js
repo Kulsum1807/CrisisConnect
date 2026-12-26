@@ -142,6 +142,47 @@ export const loginUser = async ({ email, password }) => {
 };
 
 /**
+ * Authenticate Administrator.
+ * Strictly verifies role === ROLES.ADMIN.
+ * Rejects non-admin users with 403 FORBIDDEN.
+ */
+export const loginAdmin = async ({ email, password }) => {
+  const user = await User.findOne({ email: email.toLowerCase() }).select(
+    '+password +refreshTokenHash'
+  );
+
+  if (!user) {
+    throw new AppError('Invalid email or password', 401, 'UNAUTHENTICATED');
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.password);
+  if (!isPasswordValid) {
+    throw new AppError('Invalid email or password', 401, 'UNAUTHENTICATED');
+  }
+
+  if (!user.isActive) {
+    throw new AppError('Your account has been suspended. Please contact support.', 403, 'ACCOUNT_SUSPENDED');
+  }
+
+  if (user.role !== ROLES.ADMIN) {
+    throw new AppError('Access denied: Administrative privileges required', 403, 'FORBIDDEN');
+  }
+
+  const payload = { userId: user._id.toString(), role: user.role };
+  const accessToken = generateAccessToken(payload);
+  const refreshToken = generateRefreshToken(payload);
+
+  user.refreshTokenHash = hashToken(refreshToken);
+  await user.save();
+
+  const sanitizedUser = user.toObject();
+  delete sanitizedUser.password;
+  delete sanitizedUser.refreshTokenHash;
+
+  return { user: sanitizedUser, accessToken, refreshToken };
+};
+
+/**
  * Refresh tokens with token rotation.
  * Invalidates and rotates refresh token on each use.
  */

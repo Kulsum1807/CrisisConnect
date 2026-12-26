@@ -13,6 +13,7 @@ import incidentRoutes from './routes/incidentRoutes.js';
 import responderRoutes from './routes/responderRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import placesRoutes from './routes/placesRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 
 const app = express();
 
@@ -78,6 +79,7 @@ app.use('/api/incidents', incidentRoutes);
 app.use('/api/responders', responderRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/places', placesRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // 8. 404 Handler for undefined routes
 app.use(notFound);

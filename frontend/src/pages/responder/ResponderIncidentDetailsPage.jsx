@@ -10,6 +10,7 @@ import { useToast } from '../../components/common/Toast.jsx';
 import IncidentMap from '../../components/map/IncidentMap.jsx';
 import useResponderLocation from '../../hooks/useResponderLocation.js';
 import MedicalInfoCard from '../../components/incident/MedicalInfoCard.jsx';
+import ChatPanel from '../../components/chat/ChatPanel.jsx';
 import {
   MapPin,
   Clock,
@@ -260,6 +261,12 @@ export const ResponderIncidentDetailsPage = () => {
           </div>
         )}
       </div>
+
+      {/* Incident Response Chat */}
+      <ChatPanel
+        incidentId={incident._id || incident.id}
+        incidentStatus={incident.status}
+      />
 
       {/* Audit Trail */}
       <div className="bg-surface p-5 sm:p-6 rounded-2xl border border-gray-200 shadow-sm">

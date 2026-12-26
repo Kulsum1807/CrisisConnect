@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useIncident } from '../../hooks/useIncident.js';
 import { STATUSES, TERMINAL_STATUSES } from '../../constants/statuses.js';
@@ -9,6 +9,7 @@ import Modal from '../../components/common/Modal.jsx';
 import { useToast } from '../../components/common/Toast.jsx';
 import NotifyContactsCard from '../../components/incident/NotifyContactsCard.jsx';
 import IncidentMap from '../../components/map/IncidentMap.jsx';
+import ChatPanel from '../../components/chat/ChatPanel.jsx';
 import { useSocketEvent } from '../../hooks/useSocket.js';
 import {
   MapPin,
@@ -38,6 +39,24 @@ export const IncidentDetailsPage = () => {
   const [unsafeModalOpen, setUnsafeModalOpen] = useState(false);
   const [unsafeReason, setUnsafeReason] = useState('');
   const [reportingUnsafe, setReportingUnsafe] = useState(false);
+
+  const [responderLiveCoords, setResponderLiveCoords] = useState(null);
+
+  // Sync initial responder coordinates whenever incident is loaded or changes
+  useEffect(() => {
+    if (incident?.assignedResponder?.responderProfile?.currentLocation?.coordinates) {
+      const coords = incident.assignedResponder.responderProfile.currentLocation.coordinates;
+      setResponderLiveCoords([coords[1], coords[0]]);
+    }
+  }, [incident?.assignedResponder?.responderProfile?.currentLocation?.coordinates]);
+
+  // Live real-time socket tracking: responder:location
+  useSocketEvent('responder:location', (payload) => {
+    const isTerminal = incident ? TERMINAL_STATUSES.includes(incident.status) : false;
+    if (payload?.incidentId === id && !isTerminal) {
+      setResponderLiveCoords([payload.lat, payload.lng]);
+    }
+  });
 
   const handleReportUnsafe = async (e) => {
     e.preventDefault();
@@ -103,22 +122,6 @@ export const IncidentDetailsPage = () => {
   const isTerminal = TERMINAL_STATUSES.includes(incident.status);
   const canCancel =
     !isTerminal && incident.status !== STATUSES.IN_PROGRESS;
-
-  const [responderLiveCoords, setResponderLiveCoords] = useState(
-    incident?.assignedResponder?.responderProfile?.currentLocation?.coordinates
-      ? [
-          incident.assignedResponder.responderProfile.currentLocation.coordinates[1],
-          incident.assignedResponder.responderProfile.currentLocation.coordinates[0],
-        ]
-      : null
-  );
-
-  // Live real-time socket tracking: responder:location
-  useSocketEvent('responder:location', (payload) => {
-    if (payload?.incidentId === id && !isTerminal) {
-      setResponderLiveCoords([payload.lat, payload.lng]);
-    }
-  });
 
   return (
     <div className="max-w-3xl mx-auto flex flex-col gap-6 pb-12">
@@ -321,6 +324,12 @@ export const IncidentDetailsPage = () => {
           )}
         </div>
       )}
+
+      {/* Incident Response Chat */}
+      <ChatPanel
+        incidentId={incident._id}
+        incidentStatus={incident.status}
+      />
 
       {/* Lifecycle Timeline */}
       <div className="bg-surface p-5 sm:p-7 rounded-2xl border border-gray-200 shadow-sm">

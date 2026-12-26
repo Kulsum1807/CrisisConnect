@@ -38,6 +38,11 @@ export const AuthProvider = ({ children }) => {
     return await fetchCurrentUser();
   };
 
+  const adminLogin = async (credentials) => {
+    await authService.adminLogin(credentials);
+    return await fetchCurrentUser();
+  };
+
   const register = async (data) => {
     await authService.register(data);
     return await fetchCurrentUser();
@@ -66,6 +71,7 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated: Boolean(user),
     role: user?.role || null,
     login,
+    adminLogin,
     register,
     registerResponder,
     logout,

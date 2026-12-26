@@ -7,6 +7,7 @@ import { AVAILABILITY } from '../constants/responder.js';
 import { isValidCoordinate } from '../utils/geo.js';
 import { autoJoinRooms, getIncidentRoom, getUserRoom } from './rooms.js';
 import { emitErrorEvent, emitResponderLocation } from './realtimeEmitter.js';
+import * as chatService from '../services/chatService.js';
 import logger from '../utils/logger.js';
 
 // Map of pending disconnect timers: userId -> timeoutId
@@ -116,6 +117,27 @@ export const registerSocketHandlers = (io, socket) => {
       }
     } catch (err) {
       logger.error({ err }, 'Error handling incident:leave');
+    }
+  });
+
+  // ---------- Client-to-Server Event: chat:send ----------
+  socket.on('chat:send', async (payload) => {
+    try {
+      const { incidentId, text } = payload || {};
+      await chatService.sendMessage({
+        incidentId,
+        user,
+        text,
+      });
+      logger.info({ userId, incidentId }, 'Processed chat:send socket message');
+    } catch (err) {
+      logger.warn({ err: err.message, userId }, 'Rejected chat:send event');
+      emitErrorEvent(
+        socket,
+        err.code || 'VALIDATION_ERROR',
+        err.message || 'Failed to send message',
+        'chat:send'
+      );
     }
   });
 

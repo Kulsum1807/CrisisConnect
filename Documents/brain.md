@@ -23,13 +23,13 @@ Keep entries short. This file is a working memory, not a report.
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 9 (Maps and Location) completed; ready for Phase 10 (Chat and Notifications) |
-| Last completed | Phase 9 Maps and Location (Leaflet, location capture, live responder tracking with throttling, alert escalation timers) |
-| Working on now | Verification and final defense briefing for Phase 9 |
-| Next action | Phase 10: Chat and Notifications (Private incident chat, cursor pagination, persisted in-app notifications) |
+| Current phase | Phase 10 (Chat and Notifications) completed; ready for Phase 11 (Admin and Analytics) |
+| Last completed | Phase 10 Chat and Notifications (Private incident chat, cursor pagination, socket broadcast, persisted in-app notifications, notification bell) |
+| Working on now | Phase 10 completed and verified; ready for Phase 11 |
+| Next action | Phase 11: Admin and Analytics (Command Center dashboard, user management, metrics aggregation) |
 | Blockers | None |
 | Branch | main |
-| Last commit | Phase 9 Maps and Location completed and verified |
+| Last commit | Phase 10 Chat and Notifications completed and verified |
 
 ---
 
@@ -310,7 +310,7 @@ Status: `[ ]` not started, `[~]` in progress, `[x]` done.
 | 7 | React frontend | [x] | Layouts, routes, auth pages, dashboards, responder safety |
 | 8 | Real-time communication | [x] | Socket auth, rooms, realtime emitters, grace period, hooks, tests |
 | 9 | Maps and location | [x] | Leaflet, geolocation, live responder tracking, alert escalation |
-| 10 | Chat and notifications | [ ] | Incident chat, persisted notifications |
+| 10 | Chat and notifications | [x] | Incident chat, cursor pagination, socket broadcast, persisted notifications, bell counter |
 | 11 | Admin and analytics | [ ] | Verification, assignment, dashboard, aggregates |
 | 12 | Security hardening | [ ] | Review every route and socket event |
 | 13 | Testing | [ ] | Fill gaps, E2E scenarios, non-functional |
@@ -361,6 +361,19 @@ Problems / bugs (BUG ids):
 Decisions (D ids):
 Next:
 ```
+
+### 2026-11-01 (Phase 10: Chat and Notifications)
+Goal: Private incident chat and persistent in-app notifications with real-time socket events, cursor pagination, IDOR isolation, and notification center.
+Done:
+- Backend: Built `chatService.js`, `chatValidator.js`, `chatController.js`, and mounted `GET /api/incidents/:id/messages` (cursor pagination) and `POST /api/incidents/:id/messages`.
+- Real-time Sockets: Implemented `chat:send` socket event handler and `emitChatMessage` broadcasting to `incident:<id>` room and admins; identity derived strictly from socket session; closed incident rejection (`INVALID_INCIDENT_STATE`).
+- Notifications: Implemented `notificationValidator.js`, `notificationController.js`, `notificationRoutes.js` (`GET /api/notifications`, `PATCH /api/notifications/:id/read`, `PATCH /api/notifications/read-all`).
+- System Triggers: Wired `INCIDENT_ASSIGNED`, `RESPONDER_VERIFIED`, `INCIDENT_ACCEPTED`, `STATUS_CHANGED`, `INCIDENT_CANCELLED`, `CRITICAL_UNASSIGNED`, `INCIDENT_NEW`.
+- Frontend: Created `chatService.js`, `notificationService.js`, `useChat.js` (with idempotent message append), `useNotifications.js`, `ChatPanel.jsx` (with read-only closed state and auto-scroll), mounted on citizen and responder incident pages; `NotificationBell.jsx` in Navbar with unread badge counter; `NotificationsPage.jsx` with filters and deep links.
+- Automated Tests: 14 backend tests in `chatAndNotifications.test.js` (all 125 backend tests passing across 11 suites); 7 frontend tests in `chatAndNotifications.test.jsx` (all 56 frontend tests passing across 9 suites). Production Vite build verified.
+Learned: In jsdom, `element.scrollIntoView` must be guarded against undefined.
+Decisions: D-13 (Idempotent message append on the client using unique `_id` prevents duplicate message rendering during concurrent REST fetch and socket push).
+Next: Phase 11: Admin and Analytics (Command Center dashboard, user management, metrics aggregation).
 
 ### 2026-10-23 (Pre-Phase 10 Feature: Nearby Help - Hospitals & Police)
 Goal: Add "Nearby Help" feature querying hospitals and police stations from OpenStreetMap via Overpass API with zero external backend dependencies (built-in fetch), in-memory TTL caching, fail-safe 503 handling, interactive Leaflet markers, accessible list view, and emergency attribution.

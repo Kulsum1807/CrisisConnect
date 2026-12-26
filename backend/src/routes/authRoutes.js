@@ -32,6 +32,13 @@ router.post(
   authController.login
 );
 
+router.post(
+  '/admin/login',
+  authLimiter,
+  validate(loginSchema),
+  authController.adminLogin
+);
+
 router.post('/refresh', authController.refresh);
 
 router.post('/logout', protect, authController.logout);

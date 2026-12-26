@@ -31,9 +31,11 @@ import AdminUsersPage from './pages/admin/AdminUsersPage.jsx';
 import AdminRespondersPage from './pages/admin/AdminRespondersPage.jsx';
 import AdminIncidentsPage from './pages/admin/AdminIncidentsPage.jsx';
 import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage.jsx';
+import AdminLoginPage from './pages/admin/AdminLoginPage.jsx';
 
-// Standalone Nearby Help
+// Standalone Nearby Help & Notifications
 import NearbyHelpPage from './pages/NearbyHelpPage.jsx';
+import NotificationsPage from './pages/NotificationsPage.jsx';
 
 // 404
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -45,6 +47,8 @@ export const App = () => {
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/login/admin" element={<AdminLoginPage />} />
+        <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/register-responder" element={<RegisterResponderPage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -55,6 +59,16 @@ export const App = () => {
           element={
             <ProtectedRoute>
               <NearbyHelpPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Notifications & Alerts Center */}
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute>
+              <NotificationsPage />
             </ProtectedRoute>
           }
         />

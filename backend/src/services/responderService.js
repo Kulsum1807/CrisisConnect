@@ -6,7 +6,9 @@ import { STATUSES } from '../constants/statuses.js';
 import {
   AVAILABILITY,
   VERIFICATION_STATUSES,
+  NOTIFICATION_TYPES,
 } from '../constants/responder.js';
+import { createNotification } from './notificationService.js';
 import { isValidCoordinate } from '../utils/geo.js';
 import {
   joinRespondersOnline,
@@ -118,6 +120,12 @@ export const verifyResponder = async (responderId, adminUser, status, note = '')
   if (status === VERIFICATION_STATUSES.VERIFIED) {
     responder.responderProfile.verifiedBy = adminUser._id;
     responder.responderProfile.verifiedAt = new Date();
+    await createNotification({
+      userId: responder._id,
+      type: NOTIFICATION_TYPES.RESPONDER_VERIFIED,
+      title: 'Responder Profile Verified',
+      message: 'Your responder profile has been approved by an administrator. You can now toggle your status to ONLINE and accept emergency dispatches.',
+    });
   }
 
   await responder.save();
